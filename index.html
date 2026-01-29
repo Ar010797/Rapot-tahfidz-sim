@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Rapot Tahfidz Miftahussalam</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #1b5e20;
+            --accent: #2e7d32;
+            --bg: #f4f7f6;
+            --white: #ffffff;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; color: #333; }
+        
+        /* LOGIN PAGE */
+        #login-page {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, var(--primary), #81c784);
+            display: flex; justify-content: center; align-items: center; z-index: 9999;
+        }
+        .login-box {
+            background: var(--white); padding: 40px; border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2); text-align: center; width: 320px;
+        }
+        .login-box h2 { margin-bottom: 25px; color: var(--primary); letter-spacing: 1px; }
+        .login-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .login-btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; }
+        .login-btn:hover { background: #000; }
+
+        /* MAIN APP */
+        #main-app { display: none; max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* Navigation */
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 25px; background: var(--white); padding: 10px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow-x: auto; }
+        .nav-btn { padding: 12px 24px; border: none; background: transparent; cursor: pointer; border-radius: 8px; font-weight: 600; color: #666; transition: 0.3s; white-space: nowrap; }
+        .nav-btn.active { background: var(--primary); color: white; }
+
+        /* Sections */
+        .section { display: none; background: var(--white); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .section.active { display: block; animation: slideUp 0.4s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Card Layout */
+        .card { border: 1px solid #eee; border-radius: 10px; padding: 20px; margin-bottom: 20px; background: #fafafa; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        /* Form Elements */
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px; color: #444; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; background: #fff; }
+        input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 2px rgba(27,94,32,0.1); }
+        
+        .btn { padding: 10px 18px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-add { background: var(--accent); color: white; margin-top: 10px; }
+        .btn-danger { background: #c62828; color: white; }
+        
+        /* Table Input */
+        .table-input { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; }
+        .table-input th { background: #f0f0f0; padding: 12px; text-align: left; border: 1px solid #ddd; font-size: 13px; }
+        .table-input td { border: 1px solid #ddd; padding: 8px; }
+
+        /* PREVIEW AREA */
+        .preview-header { 
+            position: sticky; top: 0; background: white; padding: 15px; border-radius: 10px; 
+            margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 100; flex-wrap: wrap; gap: 10px;
+        }
+        #preview-viewport { 
+            background: #525659; padding: 40px 20px; border-radius: 10px; 
+            overflow: auto; display: flex; justify-content: center; min-height: 600px;
+        }
+        #print-area { 
+            width: 210mm; min-height: 297mm; background: white; padding: 15mm; 
+            box-shadow: 0 0 20px rgba(0,0,0,0.4); transform-origin: top center; transition: 0.3s;
+            position: relative; font-family: 'Times New Roman', serif; box-sizing: border-box;
+        }
+
+        /* Rapot Content */
+        .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70%; opacity: 0.08; pointer-events: none; }
+        .kop { width: 100%; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 15px; }
+        .kop h2 { margin: 0; font-size: 20pt; text-transform: uppercase; text-align: center; }
+        .kop p { margin: 2px 0; font-size: 10pt; text-align: center; }
+        .siswa-info { width: 100%; margin-bottom: 15px; font-size: 11pt; }
+        .title-box { text-align: center; font-weight: bold; border: 2px solid #000; padding: 8px; margin-bottom: 10px; font-size: 13pt; }
+        .table-score { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10.5pt; }
+        .table-score th, .table-score td { border: 2px solid #000; padding: 6px; text-align: center; }
+        .table-score th { background: #eee; }
+        .left { text-align: left; padding-left: 10px !important; }
+        .catatan-box { border: 2px solid #000; padding: 15px; margin-top: 10px; text-align: center; font-style: italic; font-weight: bold; }
+        .ttd-container { display: flex; justify-content: space-between; margin-top: 30px; text-align: center; }
+        .ttd-box { width: 30%; position: relative; }
+        .ttd-img { height: 70px; display: block; margin: 5px auto; }
+    </style>
+</head>
+<body>
+
+<div id="login-page">
+    <div class="login-box">
+        <h2>SIMIFTAH</h2>
+        <input type="text" id="username" class="login-input" placeholder="Username">
+        <input type="password" id="password" class="login-input" placeholder="Password">
+        <button class="login-btn" onclick="login()">MASUK</button>
+        <p id="error" style="color:red; display:none; margin-top:10px; font-size:13px;">Login Gagal!</p>
+    </div>
+</div>
+
+<div id="main-app">
+    <div class="nav-tabs">
+        <button class="nav-btn active" onclick="showTab('input', this)">1. Input Data & Nilai</button>
+        <button class="nav-btn" onclick="showTab('settings', this)">2. Pengaturan Kop & TTD</button>
+        <button class="nav-btn" onclick="showTab('preview', this)">3. Lihat Rapot & Download</button>
+    </div>
+
+    <div id="input" class="section active">
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <label>Pilih Siswa:</label>
+                <select id="studentSelect" onchange="loadStudentData()" style="width: 250px;">
+                    <option value="-1">-- Pilih Siswa --</option>
+                </select>
+            </div>
+            <div>
+                <button class="btn btn-add" onclick="addNewStudent()">+ Siswa Baru</button>
+                <button class="btn btn-danger" onclick="deleteStudent()">Hapus Siswa</button>
+            </div>
+        </div>
+
+        <div class="card grid-2">
+            <div>
+                <label>Nama Siswa</label>
+                <input type="text" id="studentName" oninput="autoSave()">
+            </div>
+            <div>
+                <label>Kelas/Kelompok</label>
+                <input type="text" id="studentClass" oninput="autoSave()">
+            </div>
+            <div>
+                <label>Semester</label>
+                <input type="text" id="semester" value="1 (Ganjil)" oninput="autoSave()">
+            </div>
+            <div>
+                <label>Ustadz/Ustadzah Pengampu</label>
+                <input type="text" id="teacherName" oninput="autoSave()">
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h4 style="margin-top:0;">Target Hafalan (Kiri)</h4>
+                <label>Judul Target:</label>
+                <input type="text" id="targetHafalan" placeholder="Contoh: JUZ 30" oninput="autoSave()">
+                <table class="table-input">
+                    <thead><tr><th width="30">No</th><th>Nama Surat</th><th width="80">Nilai</th></tr></thead>
+                    <tbody id="hafalanRows"></tbody>
+                </table>
+                <button class="btn btn-add" onclick="addHafalanRow()">+ Tambah Surat</button>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-top:0;">Target Tajwid (Kanan)</h4>
+                <label>Judul Target:</label>
+                <input type="text" id="targetTajwid" placeholder="Contoh: UMMI JILID 1-2" oninput="autoSave()">
+                <table class="table-input">
+                    <thead><tr><th width="40">Jilid</th><th>Materi Tajwid</th><th width="80">Nilai</th></tr></thead>
+                    <tbody id="tajwidRows">
+                        </tbody>
+                </table>
+                <p style="font-size: 11px; color: #666; margin-top: 10px;">*Materi tanpa nilai tidak akan muncul di cetakan rapot.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <label>Catatan Guru / Pesan untuk Orang Tua:</label>
+            <textarea id="catatan" rows="3" oninput="autoSave()"></textarea>
+        </div>
+    </div>
+
+    <div id="settings" class="section">
+        <h3>Pengaturan Identitas & Tanda Tangan</h3>
+        <div class="card grid-2">
+            <div>
+                <label>Nama Sekolah</label>
+                <input type="text" id="schoolName" value="SEKOLAH ISLAM MIFTAHUSSALAM KOTAYASA" oninput="saveSettings()">
+            </div>
+            <div>
+                <label>Alamat Sekolah</label>
+                <input type="text" id="schoolAddress" value="Jl. Dipowinangun RT 10 RW 02 Desa Kotayasa Kec. Sumbang" oninput="saveSettings()">
+            </div>
+            <div>
+                <label>Tahun Ajaran</label>
+                <input type="text" id="schoolYear" value="TAHUN AJARAN 2025/2026" oninput="saveSettings()">
+            </div>
+            <div>
+                <label>Nama Koordinator Tahfidz</label>
+                <input type="text" id="coordName" value="Abdul Rohman" oninput="saveSettings()">
+            </div>
+            <div>
+                <label>Nama Kepala Sekolah</label>
+                <input type="text" id="headName" value="Cikun, S.Pd" oninput="saveSettings()">
+            </div>
+        </div>
+        <div class="card grid-2">
+            <div>
+                <label>Logo Sekolah</label>
+                <input type="file" onchange="uploadImg(this, 'logoData')">
+            </div>
+            <div>
+                <label>TTD Koordinator</label>
+                <input type="file" onchange="uploadImg(this, 'ttdCoord')">
+            </div>
+            <div>
+                <label>TTD Kepala Sekolah</label>
+                <input type="file" onchange="uploadImg(this, 'ttdHead')">
+            </div>
+        </div>
+    </div>
+
+    <div id="preview" class="section" style="padding:0;">
+        <div class="preview-header">
+            <div>
+                <label>Siswa yang ingin diunduh:</label>
+                <select id="previewSelect" onchange="syncPreview()" style="width: 220px;"></select>
+            </div>
+            <div>
+                <span>Zoom: </span>
+                <button class="btn" onclick="zoom(0.1)">+</button>
+                <button class="btn" onclick="zoom(-0.1)">-</button>
+            </div>
+            <button class="btn" style="background:#d32f2f; color:white;" onclick="downloadPDF()">Download PDF</button>
+        </div>
+
+        <div id="preview-viewport">
+            <div id="print-area">
+                <img id="printWatermark" class="watermark" src="">
+                <div class="kop">
+                    <div style="display:flex; align-items:center;">
+                        <img id="printLogo" style="width:80px; margin-right:20px;">
+                        <div style="flex:1;">
+                            <p>شهادة حفظ القرآن الكريم</p>
+                            <h2 id="viewSchoolName">MIFTAHUSSALAM</h2>
+                            <p id="viewSchoolAddress">Alamat...</p>
+                        </div>
+                    </div>
+                    <div style="text-align:center; margin-top:10px;">
+                        <h3 style="margin:5px 0;">UJIAN TAHFIDZUL QUR'AN SEMESTER GANJIL</h3>
+                        <p id="viewSchoolYear" style="font-weight:bold;"></p>
+                    </div>
+                </div>
+
+                <table class="siswa-info">
+                    <tr>
+                        <td width="12%">Nama</td><td width="50%">: <b id="viewName"></b></td>
+                        <td width="20%" align="right">SEMESTER:</td><td id="viewSemester"></td>
+                    </tr>
+                    <tr><td>Kelas</td><td>: <span id="viewClass"></span></td><td></td><td></td></tr>
+                </table>
+
+                <div class="title-box">LAPORAN PENCAPAIAN TAHFIDZ</div>
+
+                <div style="display:flex; gap:10px; align-items:flex-start;">
+                    <div style="flex:1;">
+                        <div style="border:2px solid #000; padding:4px; border-bottom:none; font-weight:bold; font-size:9pt; text-transform:uppercase;">
+                            TARGET HAFALAN: <span id="viewTargetHafalan"></span>
+                        </div>
+                        <table class="table-score">
+                            <thead><tr><th width="10%">No</th><th>Surat</th><th width="15%">Nilai</th><th width="25%">Predikat</th></tr></thead>
+                            <tbody id="viewHafalanBody"></tbody>
+                        </table>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="border:2px solid #000; padding:4px; border-bottom:none; font-weight:bold; font-size:9pt; text-transform:uppercase;">
+                            TARGET TAJWID: <span id="viewTargetTajwid"></span>
+                        </div>
+                        <table class="table-score">
+                            <thead><tr><th width="15%">Jilid</th><th>Materi Surat / Jilid</th><th width="20%">Nilai</th></tr></thead>
+                            <tbody id="viewTajwidBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="viewCatatan" class="catatan-box"></div>
+
+                <div class="ttd-container">
+                    <div class="ttd-box">Orang Tua/Wali<br><br><br><br>..........................</div>
+                    <div class="ttd-box"></div>
+                    <div class="ttd-box">
+                        Koordinator Tahfidz<br>
+                        <img id="viewTtdCoord" class="ttd-img">
+                        <u id="viewCoordName"></u>
+                    </div>
+                </div>
+                <div style="text-align:center; margin-top:10px;">
+                    Mengetahui,<br>Kepala Sekolah<br>
+                    <img id="viewTtdHead" class="ttd-img">
+                    <u id="viewHeadName"></u>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DATA KONFIGURASI MATERI TAJWID
+    const TAJWID_DEFAULT = [
+        {j: '1', m: 'MAKHROJ HURUF'},
+        {j: '1', m: 'HURUF HIJAIYAH'},
+        {j: '2', m: 'HAROKAT'},
+        {j: '2', m: 'HURUF SAMBUNG'},
+        {j: '2', m: 'ANGKA ARAB'},
+        {j: '3', m: 'MAD THOBI\'I'},
+        {j: '3', m: 'MAD WAJIB MUTTASHIL'},
+        {j: '3', m: 'MAD JAIZ MUNFASHIL'},
+        {j: '4', m: 'PENEKANAN HURUF YANG DITASYDID'},
+        {j: '4', m: 'PENEKANAN HURUF YANG DITASYDID (2)'},
+        {j: '5', m: 'CARA WAQOF'},
+        {j: '5', m: 'BACAAN LAFADZ ALLOH'},
+        {j: '5', m: 'BACAAN DENGUNG'},
+        {j: '6', m: 'QOLQOLAH'},
+        {j: '6', m: 'NUN IWADH'}
+    ];
+
+    const PREDIKAT = { 'A+': 'MUMTAZ', 'A': 'JAYYID JIDDAN', 'B': 'JAYYID', 'C': 'MAQBUL', 'D': 'NAQIS' };
+
+    let students = JSON.parse(localStorage.getItem('miftah_students')) || [];
+    let settings = JSON.parse(localStorage.getItem('miftah_settings')) || {};
+    let currentIndex = -1;
+    let currentZoom = 1;
+
+    // LOGIN
+    function login() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        if(u === 'Simiftahussalam' && p === 'Bismillah') {
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+            initApp();
+        } else {
+            document.getElementById('error').style.display = 'block';
+        }
+    }
+
+    function initApp() {
+        loadSettingsInputs();
+        refreshDropdowns();
+    }
+
+    function showTab(id, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        if(id === 'preview') renderRapot();
+    }
+
+    // STUDENT MANAGEMENT
+    function addNewStudent() {
+        const name = prompt("Nama Siswa:");
+        if(!name) return;
+        const newStu = {
+            name: name, class: '', teacher: '', semester: '1 (Ganjil)',
+            targetHafalan: '', targetTajwid: '', catatan: 'Alhamdulillah, ananda sudah baik.',
+            hafalan: Array(10).fill({surat: '', nilai: ''}),
+            tajwid: TAJWID_DEFAULT.map(t => ({...t, nilai: ''}))
+        };
+        students.push(newStu);
+        currentIndex = students.length - 1;
+        saveAll();
+        refreshDropdowns();
+        loadStudentData();
+    }
+
+    function loadStudentData() {
+        currentIndex = document.getElementById('studentSelect').value;
+        if(currentIndex == -1) return;
+        const s = students[currentIndex];
+        
+        document.getElementById('studentName').value = s.name;
+        document.getElementById('studentClass').value = s.class;
+        document.getElementById('teacherName').value = s.teacher;
+        document.getElementById('semester').value = s.semester;
+        document.getElementById('targetHafalan').value = s.targetHafalan;
+        document.getElementById('targetTajwid').value = s.targetTajwid;
+        document.getElementById('catatan').value = s.catatan;
+
+        // Load Hafalan
+        const hBody = document.getElementById('hafalanRows');
+        hBody.innerHTML = '';
+        s.hafalan.forEach((h, i) => {
+            hBody.innerHTML += `<tr><td>${i+1}</td><td><input type="text" class="h-surat" value="${h.surat}" oninput="autoSave()"></td><td><input type="text" class="h-nilai" value="${h.nilai}" oninput="autoSave()"></td></tr>`;
+        });
+
+        // Load Tajwid (Materi Statis)
+        const tBody = document.getElementById('tajwidRows');
+        tBody.innerHTML = '';
+        s.tajwid.forEach((t, i) => {
+            tBody.innerHTML += `<tr><td>${t.j}</td><td style="font-size:12px;">${t.m}</td><td><input type="text" class="t-nilai" value="${t.nilai}" placeholder="Nilai" oninput="autoSave()"></td></tr>`;
+        });
+    }
+
+    function addHafalanRow() {
+        if(currentIndex == -1) return;
+        students[currentIndex].hafalan.push({surat: '', nilai: ''});
+        loadStudentData();
+    }
+
+    function deleteStudent() {
+        if(currentIndex == -1) return;
+        if(confirm("Hapus siswa ini?")) {
+            students.splice(currentIndex, 1);
+            currentIndex = -1;
+            saveAll();
+            refreshDropdowns();
+            location.reload();
+        }
+    }
+
+    function autoSave() {
+        if(currentIndex == -1) return;
+        const s = students[currentIndex];
+        s.name = document.getElementById('studentName').value;
+        s.class = document.getElementById('studentClass').value;
+        s.teacher = document.getElementById('teacherName').value;
+        s.semester = document.getElementById('semester').value;
+        s.targetHafalan = document.getElementById('targetHafalan').value;
+        s.targetTajwid = document.getElementById('targetTajwid').value;
+        s.catatan = document.getElementById('catatan').value;
+
+        s.hafalan = [];
+        document.querySelectorAll('#hafalanRows tr').forEach(tr => {
+            s.hafalan.push({
+                surat: tr.querySelector('.h-surat').value,
+                nilai: tr.querySelector('.h-nilai').value
+            });
+        });
+
+        s.tajwid = [];
+        document.querySelectorAll('#tajwidRows tr').forEach((tr, i) => {
+            s.tajwid.push({
+                ...TAJWID_DEFAULT[i],
+                nilai: tr.querySelector('.t-nilai').value
+            });
+        });
+        saveAll();
+    }
+
+    // SETTINGS
+    function saveSettings() {
+        settings.schoolName = document.getElementById('schoolName').value;
+        settings.schoolAddress = document.getElementById('schoolAddress').value;
+        settings.schoolYear = document.getElementById('schoolYear').value;
+        settings.coordName = document.getElementById('coordName').value;
+        settings.headName = document.getElementById('headName').value;
+        localStorage.setItem('miftah_settings', JSON.stringify(settings));
+    }
+
+    function uploadImg(input, key) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            settings[key] = e.target.result;
+            saveSettings();
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    function loadSettingsInputs() {
+        if(settings.schoolName) {
+            document.getElementById('schoolName').value = settings.schoolName;
+            document.getElementById('schoolAddress').value = settings.schoolAddress;
+            document.getElementById('schoolYear').value = settings.schoolYear;
+            document.getElementById('coordName').value = settings.coordName;
+            document.getElementById('headName').value = settings.headName;
+        }
+    }
+
+    // HELPERS
+    function saveAll() { localStorage.setItem('miftah_students', JSON.stringify(students)); }
+    function refreshDropdowns() {
+        const sels = [document.getElementById('studentSelect'), document.getElementById('previewSelect')];
+        sels.forEach(sel => {
+            sel.innerHTML = '<option value="-1">-- Pilih Siswa --</option>';
+            students.forEach((s, i) => {
+                const opt = document.createElement('option');
+                opt.value = i; opt.text = s.name;
+                if(i == currentIndex) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        });
+    }
+
+    function syncPreview() {
+        currentIndex = document.getElementById('previewSelect').value;
+        document.getElementById('studentSelect').value = currentIndex;
+        loadStudentData();
+        renderRapot();
+    }
+
+    function zoom(v) {
+        currentZoom += v;
+        document.getElementById('print-area').style.transform = `scale(${currentZoom})`;
+    }
+
+    // RENDERING
+    function renderRapot() {
+        if(currentIndex == -1) return;
+        const s = students[currentIndex];
+        
+        document.getElementById('viewName').innerText = s.name;
+        document.getElementById('viewClass').innerText = s.class;
+        document.getElementById('viewSemester').innerText = s.semester;
+        document.getElementById('viewSchoolName').innerText = settings.schoolName || '';
+        document.getElementById('viewSchoolAddress').innerText = settings.schoolAddress || '';
+        document.getElementById('viewSchoolYear').innerText = settings.schoolYear || '';
+        document.getElementById('viewTargetHafalan').innerText = s.targetHafalan;
+        document.getElementById('viewTargetTajwid').innerText = s.targetTajwid;
+        document.getElementById('viewCatatan').innerText = s.catatan;
+        document.getElementById('viewCoordName').innerText = settings.coordName || '';
+        document.getElementById('viewHeadName').innerText = settings.headName || '';
+
+        // Img
+        if(settings.logoData) document.getElementById('printLogo').src = settings.logoData;
+        if(settings.logoData) document.getElementById('printWatermark').src = settings.logoData;
+        if(settings.ttdCoord) document.getElementById('viewTtdCoord').src = settings.ttdCoord;
+        if(settings.ttdHead) document.getElementById('viewTtdHead').src = settings.ttdHead;
+
+        // Render Hafalan
+        const hb = document.getElementById('viewHafalanBody');
+        hb.innerHTML = '';
+        let no = 1;
+        s.hafalan.forEach(h => {
+            if(h.surat) {
+                hb.innerHTML += `<tr><td>${no++}</td><td class="left">${h.surat}</td><td>${h.nilai}</td><td>${PREDIKAT[h.nilai] || '-'}</td></tr>`;
+            }
+        });
+
+        // Render Tajwid (Hanya yang ada nilainya)
+        const tb = document.getElementById('viewTajwidBody');
+        tb.innerHTML = '';
+        s.tajwid.forEach(t => {
+            if(t.nilai) {
+                tb.innerHTML += `<tr><td>${t.j}</td><td class="left">${t.m}</td><td>${t.nilai}</td></tr>`;
+            }
+        });
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('print-area');
+        const originalScale = element.style.transform;
+        element.style.transform = 'scale(1)';
+        
+        const opt = {
+            margin: 0,
+            filename: `Rapot_${students[currentIndex].name}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save().then(() => {
+            element.style.transform = originalScale;
+        });
+    }
+</script>
+</body>
+</html>
